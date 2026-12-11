@@ -1,8 +1,11 @@
 package rangoja;
 
 import rangoja.dominio.Categoria;
+import rangoja.dominio.Cliente;
 import rangoja.dominio.ItemCardapio;
 import rangoja.dominio.Restaurante;
+import rangoja.pedido.ItemPedido;
+import rangoja.pedido.Pedido;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -12,7 +15,10 @@ import java.util.Scanner;
 public class Main {
 
     private static List<Restaurante> restaurantes = new ArrayList<>();
+    private static List<Pedido> pedidos = new ArrayList<>();
     private static Scanner scanner = new Scanner(System.in);
+
+    private static int contadorPedidos = 0;
 
     public static void main(String[] args) {
         carregarDadosIniciais();
@@ -25,6 +31,8 @@ public class Main {
             System.out.println("1 - Cadastrar restaurante");
             System.out.println("2 - Adicionar item ao cardápio de um restaurante");
             System.out.println("3 - Listar restaurantes e cardápios");
+            System.out.println("4 - Criar pedido");
+            System.out.println("5 - Listar pedidos");
             System.out.println("0 - Sair");
             opcao = lerInteiro("Escolha uma opção: ");
 
@@ -33,6 +41,8 @@ public class Main {
                     case 1 -> cadastrarRestaurante();
                     case 2 -> adicionarItemCardapio();
                     case 3 -> listarRestaurantes();
+                    case 4 -> criarPedido();
+                    case 5 -> listarPedidos();
                     case 0 -> System.out.println("Até mais!");
                     default -> System.out.println("Opção inválida.");
                 }
@@ -97,6 +107,80 @@ public class Main {
                 System.out.println("   - " + item);
             }
         }
+    }
+
+    private static void criarPedido() {
+        Restaurante restaurante = escolherRestaurante();
+        if (restaurante == null) {
+            return;
+        }
+        if (restaurante.getCardapio().isEmpty()) {
+            System.out.println("O cardápio de " + restaurante.getNome() + " está vazio.");
+            return;
+        }
+
+        String nomeCliente = lerTexto("Nome do cliente: ");
+        String enderecoCliente = lerTexto("Endereço do cliente: ");
+        Cliente cliente = new Cliente(nomeCliente, enderecoCliente);
+
+        contadorPedidos++;
+        Pedido pedido = new Pedido("PED-" + contadorPedidos, cliente, restaurante);
+
+        List<ItemCardapio> cardapio = restaurante.getCardapio();
+        while (true) {
+            System.out.println();
+            for (int i = 0; i < cardapio.size(); i++) {
+                System.out.println((i + 1) + " - " + cardapio.get(i));
+            }
+            System.out.println("0 - Finalizar pedido");
+            int escolha = lerInteiro("Escolha o item: ");
+
+            if (escolha == 0) {
+                if (pedido.getItens().isEmpty()) {
+                    System.out.println("O pedido precisa ter pelo menos um item.");
+                    continue;
+                }
+                break;
+            }
+            if (escolha < 1 || escolha > cardapio.size()) {
+                System.out.println("Item inválido.");
+                continue;
+            }
+
+            int quantidade = lerInteiro("Quantidade: ");
+            try {
+                pedido.adicionarItem(cardapio.get(escolha - 1), quantidade);
+                System.out.println("Item adicionado. Subtotal até agora: R$ " + pedido.getSubtotal());
+            } catch (IllegalArgumentException e) {
+                System.out.println("Erro: " + e.getMessage());
+            }
+        }
+
+        pedidos.add(pedido);
+        System.out.println();
+        System.out.println("Pedido criado!");
+        mostrarPedido(pedido);
+    }
+
+    private static void listarPedidos() {
+        if (pedidos.isEmpty()) {
+            System.out.println("Nenhum pedido criado.");
+            return;
+        }
+        for (Pedido pedido : pedidos) {
+            System.out.println();
+            mostrarPedido(pedido);
+        }
+    }
+
+    private static void mostrarPedido(Pedido pedido) {
+        System.out.println("Pedido " + pedido.getId());
+        System.out.println("Restaurante: " + pedido.getRestaurante().getNome());
+        System.out.println("Cliente: " + pedido.getCliente());
+        for (ItemPedido itemPedido : pedido.getItens()) {
+            System.out.println("   - " + itemPedido);
+        }
+        System.out.println("Subtotal: R$ " + pedido.getSubtotal());
     }
 
     private static Restaurante escolherRestaurante() {
