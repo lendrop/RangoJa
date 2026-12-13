@@ -6,6 +6,10 @@ import rangoja.dominio.ItemCardapio;
 import rangoja.dominio.Restaurante;
 import rangoja.pedido.ItemPedido;
 import rangoja.pedido.Pedido;
+import rangoja.pedido.canal.CriadorPedido;
+import rangoja.pedido.canal.CriadorPedidoAplicativo;
+import rangoja.pedido.canal.CriadorPedidoBalcao;
+import rangoja.pedido.canal.CriadorPedidoTelefone;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -19,6 +23,12 @@ public class Main {
     private static Scanner scanner = new Scanner(System.in);
 
     private static int contadorPedidos = 0;
+
+    private static List<CriadorPedido> criadores = List.of(
+            new CriadorPedidoAplicativo(Main::gerarIdPedido),
+            new CriadorPedidoBalcao(Main::gerarIdPedido),
+            new CriadorPedidoTelefone(Main::gerarIdPedido)
+    );
 
     public static void main(String[] args) {
         carregarDadosIniciais();
@@ -119,12 +129,16 @@ public class Main {
             return;
         }
 
+        CriadorPedido criador = escolherCanal();
+        if (criador == null) {
+            return;
+        }
+
         String nomeCliente = lerTexto("Nome do cliente: ");
-        String enderecoCliente = lerTexto("Endereço do cliente: ");
+        String enderecoCliente = lerTexto("Endereço do cliente (vazio se for retirada no balcão): ");
         Cliente cliente = new Cliente(nomeCliente, enderecoCliente);
 
-        contadorPedidos++;
-        Pedido pedido = new Pedido("PED-" + contadorPedidos, cliente, restaurante);
+        Pedido pedido = criador.novoPedido(cliente, restaurante);
 
         List<ItemCardapio> cardapio = restaurante.getCardapio();
         while (true) {
@@ -174,13 +188,33 @@ public class Main {
     }
 
     private static void mostrarPedido(Pedido pedido) {
-        System.out.println("Pedido " + pedido.getId());
+        System.out.println("Pedido " + pedido.getId() + " (canal: " + pedido.getCanal() + ")");
         System.out.println("Restaurante: " + pedido.getRestaurante().getNome());
         System.out.println("Cliente: " + pedido.getCliente());
         for (ItemPedido itemPedido : pedido.getItens()) {
             System.out.println("   - " + itemPedido);
         }
         System.out.println("Subtotal: R$ " + pedido.getSubtotal());
+        System.out.println("Entrega: " + (pedido.temEntrega() ? "sim" : "não (retirada no balcão)"));
+        System.out.println("Taxa de entrega: R$ " + pedido.getTaxaEntrega());
+        System.out.println("Taxa de atendimento: R$ " + pedido.getTaxaAtendimento());
+        System.out.println("Total: R$ " + pedido.getTotal());
+    }
+
+    private static CriadorPedido escolherCanal() {
+        for (int i = 0; i < criadores.size(); i++) {
+            System.out.println((i + 1) + " - " + criadores.get(i).getCanal());
+        }
+        int escolha = lerInteiro("Escolha o canal de venda: ");
+        if (escolha < 1 || escolha > criadores.size()) {
+            System.out.println("Canal inválido.");
+            return null;
+        }
+        return criadores.get(escolha - 1);
+    }
+    private static String gerarIdPedido() {
+        contadorPedidos++;
+        return "PED-" + contadorPedidos;
     }
 
     private static Restaurante escolherRestaurante() {

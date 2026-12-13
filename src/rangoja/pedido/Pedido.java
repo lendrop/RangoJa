@@ -7,8 +7,9 @@ import rangoja.dominio.Restaurante;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import rangoja.pedido.canal.CanalVenda;
 
-public class Pedido {
+public abstract class Pedido {
 
     private String id;
     private Cliente cliente;
@@ -16,7 +17,9 @@ public class Pedido {
     private Restaurante restaurante;
     private List<ItemPedido> itens = new ArrayList<>();
 
-    public Pedido(String id, Cliente cliente, Restaurante restaurante) {
+    private static final BigDecimal SEM_TAXA = new BigDecimal("0.00");
+
+    protected Pedido(String id, Cliente cliente, Restaurante restaurante) {
         if (cliente == null || restaurante == null) {
             throw new IllegalArgumentException("O pedido precisa de um cliente e de um restaurante.");
         }
@@ -54,5 +57,28 @@ public class Pedido {
 
     public List<ItemPedido> getItens() {
         return itens;
+    }
+
+    public abstract CanalVenda getCanal();
+
+    public abstract boolean temEntrega();
+
+    public BigDecimal getTaxaEntrega() {
+        return SEM_TAXA;
+    }
+
+    public BigDecimal getTaxaAtendimento() {
+        return SEM_TAXA;
+    }
+
+    public BigDecimal getTotal() {
+        return getSubtotal().add(getTaxaEntrega()).add(getTaxaAtendimento());
+    }
+
+    protected static void exigirEnderecoDeEntrega(Cliente cliente) {
+        String endereco = cliente.getEndereco();
+        if (endereco == null || endereco.isBlank()) {
+            throw new IllegalArgumentException("Pedidos com entrega precisam do endereço do cliente.");
+        }
     }
 }
