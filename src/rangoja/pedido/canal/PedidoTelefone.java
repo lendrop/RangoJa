@@ -9,11 +9,13 @@ import java.math.BigDecimal;
 public class PedidoTelefone extends Pedido {
 
     private static final BigDecimal TAXA_ENTREGA = new BigDecimal("5.00");
-    private static final BigDecimal TAXA_ATENDIMENTO = new BigDecimal("2.00");
 
-    public PedidoTelefone(String id, Cliente cliente, Restaurante restaurante) {
+    private final BigDecimal taxaAtendimento;
+
+    public PedidoTelefone(String id, Cliente cliente, Restaurante restaurante, BigDecimal taxaAtendimento) {
         super(id, cliente, restaurante);
         exigirEnderecoDeEntrega(cliente);
+        this.taxaAtendimento = taxaAtendimento;
     }
 
     @Override
@@ -33,6 +35,6 @@ public class PedidoTelefone extends Pedido {
 
     @Override
     public BigDecimal getTaxaAtendimento() {
-        return TAXA_ATENDIMENTO;
+        return taxaAtendimento;
     }
 }

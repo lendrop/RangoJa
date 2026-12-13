@@ -1,5 +1,7 @@
 package rangoja;
 
+import rangoja.config.ConfiguracaoPlataforma;
+import rangoja.config.GeradorIdPedido;
 import rangoja.dominio.Categoria;
 import rangoja.dominio.Cliente;
 import rangoja.dominio.ItemCardapio;
@@ -30,12 +32,13 @@ public class Main {
     private static final List<ProvedorPagamentoFactory> provedoresPagamento =
             List.of(new PagFacilFactory(), new BancoDoValeFactory());
 
-    private static int contadorPedidos = 0;
+    private static final ConfiguracaoPlataforma configuracao = ConfiguracaoPlataforma.getInstance();
+    private static final GeradorIdPedido geradorId = GeradorIdPedido.getInstance();
 
     private static List<CriadorPedido> criadores = List.of(
-            new CriadorPedidoAplicativo(Main::gerarIdPedido),
-            new CriadorPedidoBalcao(Main::gerarIdPedido),
-            new CriadorPedidoTelefone(Main::gerarIdPedido)
+            new CriadorPedidoAplicativo(geradorId::proximoId),
+            new CriadorPedidoBalcao(geradorId::proximoId),
+            new CriadorPedidoTelefone(geradorId::proximoId, configuracao)
     );
 
     public static void main(String[] args) {
@@ -52,6 +55,7 @@ public class Main {
             System.out.println("4 - Criar pedido");
             System.out.println("5 - Listar pedidos");
             System.out.println("6 - Pagar pedido");
+            System.out.println("7 - Ver configurações da plataforma");
             System.out.println("0 - Sair");
             opcao = lerInteiro("Escolha uma opção: ");
 
@@ -63,6 +67,7 @@ public class Main {
                     case 4 -> criarPedido();
                     case 5 -> listarPedidos();
                     case 6 -> pagarPedido();
+                    case 7 -> mostrarConfiguracoes();
                     case 0 -> System.out.println("Até mais!");
                     default -> System.out.println("Opção inválida.");
                 }
@@ -232,6 +237,12 @@ public class Main {
         }
     }
 
+    private static void mostrarConfiguracoes() {
+        System.out.println("Taxa de serviço: " + configuracao.getTaxaServicoPercentual() + "%");
+        System.out.println("Taxa de atendimento por telefone: R$ " + configuracao.getTaxaAtendimentoTelefone());
+        System.out.println("Raio máximo de entrega: " + configuracao.getRaioMaximoEntregaKm() + " km");
+    }
+
     private static void mostrarPedido(Pedido pedido) {
         System.out.println("Pedido " + pedido.getId() + " (canal: " + pedido.getCanal() + ")");
         System.out.println("Restaurante: " + pedido.getRestaurante().getNome());
@@ -256,10 +267,6 @@ public class Main {
             return null;
         }
         return criadores.get(escolha - 1);
-    }
-    private static String gerarIdPedido() {
-        contadorPedidos++;
-        return "PED-" + contadorPedidos;
     }
 
     private static Restaurante escolherRestaurante() {
