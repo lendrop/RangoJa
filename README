@@ -1,7 +1,50 @@
-# PADRÕES DE PROJETO - RangoJa
-
+# PADRÕES DE PROJETO - RangoJá
+ 
 ## Integrantes
-
+ 
 - Leandro da Silva
 - Jader César Vanderlinde
 - Daniel Felipe Coelho
+ 
+---
+ 
+## RF02 – Criação de pedidos
+ 
+**Classes:** `Pedido`, `ItemPedido`, `Cliente`, `Entregador`
+ 
+**Padrão utilizado:** nenhum. O RF02 é a base do pedido: cliente, restaurante, itens e subtotal. Essa base é usada depois pelo Factory Method do RF04.
+ 
+---
+ 
+## RF04 – Canais de venda (package `rangoja.pedido.canal`)
+ 
+**Padrão utilizado:** Factory Method
+ 
+| Papel | Classe |
+|---|---|
+| Produto | `Pedido` (passou a ser abstrata) |
+| Produtos concretos | `PedidoAplicativo`, `PedidoBalcao`, `PedidoTelefone` |
+| Criador | `CriadorPedido` (abstrata) |
+| Criadores concretos | `CriadorPedidoAplicativo`, `CriadorPedidoBalcao`, `CriadorPedidoTelefone` |
+| Apoio | `CanalVenda` (enum com os canais) |
+ 
+**Como funciona:** o `CriadorPedido.novoPedido(...)` gera o id e chama o método fábrica `criarPedido(...)`. Cada criador concreto implementa esse método e devolve o tipo certo de pedido. O `Main` só escolhe o criador do canal e chama `novoPedido`, sem dar `new` em nenhum pedido concreto.
+ 
+**Por que usamos:** cada canal tem regras próprias:
+ 
+- **Aplicativo:** exige endereço e cobra taxa de entrega de R$ 5,00.
+- **Telefone:** exige endereço, cobra taxa de entrega de R$ 5,00 e taxa de atendimento de R$ 2,00.
+- **Balcão:** retirada no local, sem taxas.
+ 
+Para criar um canal novo basta adicionar um novo pedido e um novo criador, sem alterar a lógica do `Main`.
+ 
+**Ligação com o Singleton (RF03):** o gerador de id é passado no construtor do criador (`Supplier<String>`), em vez de o criador chamar o Singleton direto. Assim o criador não tem uma dependência escondida e não precisa saber de onde vem o id.
+ 
+---
+ 
+## Uso de IA
+ 
+A IA foi usada apenas como apoio, de forma simples:
+ 
+- para pedir a explicação de cada padrão;
+- para validar se os padrões estavam sendo usados corretamente e se faziam sentido no projeto.
