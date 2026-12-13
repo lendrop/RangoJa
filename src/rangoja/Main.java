@@ -4,6 +4,11 @@ import rangoja.dominio.Categoria;
 import rangoja.dominio.Cliente;
 import rangoja.dominio.ItemCardapio;
 import rangoja.dominio.Restaurante;
+import rangoja.pagamento.PagamentoRecusadoException;
+import rangoja.pagamento.ProvedorPagamentoFactory;
+import rangoja.pagamento.ServicoPagamento;
+import rangoja.pagamento.bancodovale.BancoDoValeFactory;
+import rangoja.pagamento.pagfacil.PagFacilFactory;
 import rangoja.pedido.ItemPedido;
 import rangoja.pedido.Pedido;
 import rangoja.pedido.canal.CriadorPedido;
@@ -21,6 +26,9 @@ public class Main {
     private static List<Restaurante> restaurantes = new ArrayList<>();
     private static List<Pedido> pedidos = new ArrayList<>();
     private static Scanner scanner = new Scanner(System.in);
+
+    private static final List<ProvedorPagamentoFactory> provedoresPagamento =
+            List.of(new PagFacilFactory(), new BancoDoValeFactory());
 
     private static int contadorPedidos = 0;
 
@@ -43,6 +51,7 @@ public class Main {
             System.out.println("3 - Listar restaurantes e cardápios");
             System.out.println("4 - Criar pedido");
             System.out.println("5 - Listar pedidos");
+            System.out.println("6 - Pagar pedido");
             System.out.println("0 - Sair");
             opcao = lerInteiro("Escolha uma opção: ");
 
@@ -53,6 +62,7 @@ public class Main {
                     case 3 -> listarRestaurantes();
                     case 4 -> criarPedido();
                     case 5 -> listarPedidos();
+                    case 6 -> pagarPedido();
                     case 0 -> System.out.println("Até mais!");
                     default -> System.out.println("Opção inválida.");
                 }
@@ -184,6 +194,41 @@ public class Main {
         for (Pedido pedido : pedidos) {
             System.out.println();
             mostrarPedido(pedido);
+        }
+    }
+
+    private static void pagarPedido() {
+        if (pedidos.isEmpty()) {
+            System.out.println("Nenhum pedido criado.");
+            return;
+        }
+        for (int i = 0; i < pedidos.size(); i++) {
+            Pedido p = pedidos.get(i);
+            System.out.println((i + 1) + " - " + p.getId() + " (" + p.getRestaurante().getNome() + ") - R$ " + p.getTotal());
+        }
+        int escolhaPedido = lerInteiro("Escolha o pedido: ");
+        if (escolhaPedido < 1 || escolhaPedido > pedidos.size()) {
+            System.out.println("Pedido inválido.");
+            return;
+        }
+        Pedido pedido = pedidos.get(escolhaPedido - 1);
+
+        for (int i = 0; i < provedoresPagamento.size(); i++) {
+            System.out.println((i + 1) + " - " + provedoresPagamento.get(i).getNome());
+        }
+        int escolhaProvedor = lerInteiro("Escolha o provedor de pagamento: ");
+        if (escolhaProvedor < 1 || escolhaProvedor > provedoresPagamento.size()) {
+            System.out.println("Provedor inválido.");
+            return;
+        }
+
+        ServicoPagamento servico = new ServicoPagamento(provedoresPagamento.get(escolhaProvedor - 1));
+        try {
+            String comprovante = servico.pagar(pedido);
+            System.out.println();
+            System.out.println(comprovante);
+        } catch (PagamentoRecusadoException e) {
+            System.out.println("Erro: " + e.getMessage());
         }
     }
 
